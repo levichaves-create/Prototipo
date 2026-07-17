@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Precificação &amp; Propostas — Protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F6F3;
+  --surface:#FFFFFF;
+  --surface-alt:#EDF1EC;
+  --ink:#16211D;
+  --ink-soft:#55635C;
+  --ink-faint:#8B978F;
+  --line:#DCE3DC;
+  --line-strong:#C2CCC2;
+  --teal:#0E6B5C;
+  --teal-deep:#0A4F45;
+  --teal-soft:#DCEEE9;
+  --amber:#B07A2E;
+  --amber-soft:#F3E7D0;
+  --brick:#A8402E;
+  --brick-soft:#F4DFD9;
+  --radius:10px;
+  --font-display:'Space Grotesk', -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-display);
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button, select, input{font-family:inherit; font-size:inherit; color:inherit;}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+
+/* ---------- shell ---------- */
+.app{display:flex; min-height:100vh;}
+.sidebar{
+  width:248px; flex-shrink:0;
+  background:var(--teal-deep); color:#EAF3F0;
+  display:flex; flex-direction:column;
+  padding:22px 18px;
+  position:sticky; top:0; height:100vh;
+}
+.brand{margin-bottom:26px;}
+.brand .tag{
+  display:inline-block; font-family:var(--font-mono); font-size:10.5px; letter-spacing:.08em;
+  background:rgba(255,255,255,.12); color:#CFEAE1; padding:3px 7px; border-radius:4px; margin-bottom:10px;
+}
+.brand h1{font-size:18px; margin:0 0 4px; font-weight:600; letter-spacing:-.01em;}
+.brand p{margin:0; font-size:12px; color:#9FC6BC;}
+.nav{display:flex; flex-direction:column; gap:2px; margin-top:8px;}
+.nav button{
+  display:flex; align-items:center; gap:10px;
+  background:none; border:none; color:#CFE6DF; text-align:left;
+  padding:10px 10px; border-radius:8px; cursor:pointer; font-size:14px; font-weight:500;
+  transition:background .15s ease, color .15s ease;
+}
+.nav button svg{flex-shrink:0; opacity:.85;}
+.nav button:hover{background:rgba(255,255,255,.08); color:#fff;}
+.nav button.active{background:#EAF3F0; color:var(--teal-deep);}
+.nav button.active svg{opacity:1;}
+.sidebar-foot{margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,.12);}
+.sidebar-foot button{
+  width:100%; background:none; border:1px solid rgba(255,255,255,.25); color:#CFE6DF;
+  padding:8px 10px; border-radius:8px; cursor:pointer; font-size:12.5px;
+}
+.sidebar-foot button:hover{background:rgba(255,255,255,.08);}
+.sidebar-foot .credit{font-size:11px; color:#7FA79C; margin-top:10px;}
+
+.content{flex:1; min-width:0; padding:26px 34px 60px;}
+.proto-banner{
+  background:var(--amber-soft); border:1px solid #E3C88E; color:#6B4A16;
+  border-radius:var(--radius); padding:10px 14px; font-size:13px; margin-bottom:22px;
+  display:flex; gap:10px; align-items:flex-start;
+}
+.proto-banner strong{white-space:nowrap;}
+
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+h2.page-title{font-size:22px; margin:0 0 4px; font-weight:600; letter-spacing:-.01em;}
+p.page-sub{margin:0 0 22px; color:var(--ink-soft); font-size:14px;}
+
+/* ---------- stepper ---------- */
+.stepper{display:flex; gap:0; margin-bottom:24px; border-bottom:1px solid var(--line);}
+.step{
+  display:flex; align-items:center; gap:8px; padding:0 22px 14px 0; margin-right:22px;
+  border-bottom:2px solid transparent; color:var(--ink-faint); font-size:13.5px; font-weight:500;
+}
+.step .n{
+  width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:var(--surface-alt); font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+}
+.step.done{color:var(--teal-deep);}
+.step.done .n{background:var(--teal-soft); color:var(--teal-deep);}
+.step.current{color:var(--ink); border-color:var(--teal);}
+.step.current .n{background:var(--teal); color:#fff;}
+
+/* ---------- cards / surfaces ---------- */
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px;}
+.card + .card{margin-top:16px;}
+.section-label{font-size:11.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-faint); font-weight:600; margin:0 0 12px;}
+
+/* ---------- patient picker ---------- */
+.patient-search input{
+  width:100%; max-width:420px; padding:9px 12px; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface);
+}
+.patient-list{margin-top:10px; display:flex; flex-direction:column; gap:4px; max-width:420px;}
+.patient-row{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 12px; border-radius:8px; cursor:pointer; border:1px solid transparent;
+}
+.patient-row:hover{background:var(--surface-alt); border-color:var(--line);}
+.patient-selected{
+  display:flex; justify-content:space-between; align-items:center;
+  background:var(--teal-soft); border:1px solid #BFDDD3; border-radius:8px; padding:10px 14px; max-width:420px;
+}
+.patient-selected .name{font-weight:600; color:var(--teal-deep);}
+.link-btn{background:none; border:none; color:var(--teal-deep); text-decoration:underline; cursor:pointer; font-size:13px; padding:0;}
+
+/* ---------- item search ---------- */
+.item-search{position:relative; max-width:520px;}
+.item-search input{width:100%; padding:9px 12px; border:1px solid var(--line-strong); border-radius:8px;}
+.item-results{
+  position:absolute; z-index:5; top:calc(100% + 4px); left:0; right:0;
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:8px; box-shadow:0 8px 24px rgba(20,30,25,.08);
+  max-height:280px; overflow:auto;
+}
+.item-result{display:flex; justify-content:space-between; align-items:center; padding:9px 12px; cursor:pointer;}
+.item-result:hover{background:var(--surface-alt);}
+.item-result .meta{font-size:12px; color:var(--ink-faint);}
+
+.badge{display:inline-block; font-size:10.5px; font-weight:600; letter-spacing:.02em; padding:2px 8px; border-radius:20px;}
+.badge.produto{background:#E4EDFB; color:#2A4E86;}
+.badge.procedimento{background:var(--teal-soft); color:var(--teal-deep);}
+.badge.implante{background:var(--amber-soft); color:#7A521D;}
+.badge.protocolo{background:#EEE6F5; color:#5C3D82;}
+
+/* ---------- proposal item rows ---------- */
+.itens-table{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
+.item-row{border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); overflow:hidden;}
+.item-row-head{display:grid; grid-template-columns:1.6fr .5fr 1fr 1.2fr .4fr; gap:14px; align-items:center; padding:12px 16px;}
+.item-row-head .nome{font-weight:600;}
+.item-row-head .badge{margin-top:4px;}
+.qtd-input{width:52px; padding:5px 6px; border:1px solid var(--line-strong); border-radius:6px; text-align:center;}
+.readout{font-family:var(--font-mono); font-size:14px;}
+.readout .lbl{display:block; font-family:var(--font-display); font-size:10.5px; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.05em; margin-bottom:2px;}
+.gauge{width:100%; height:5px; background:var(--surface-alt); border-radius:3px; margin-top:6px; overflow:hidden;}
+.gauge-fill{height:100%; background:var(--amber); border-radius:3px;}
+.row-actions{display:flex; gap:6px; justify-content:flex-end;}
+.icon-btn{background:none; border:1px solid var(--line-strong); border-radius:6px; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink-soft);}
+.icon-btn:hover{background:var(--surface-alt); color:var(--brick);}
+.toggle-detail{background:none; border:none; color:var(--teal-deep); font-size:12.5px; cursor:pointer; padding:0 16px 10px; text-decoration:underline;}
+.item-detail{border-top:1px dashed var(--line); background:var(--surface-alt); padding:14px 18px; display:none;}
+.item-detail.open{display:block;}
+
+.arvore{font-size:13px;}
+.linha-custo{display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dotted var(--line);}
+.linha-custo .v{font-family:var(--font-mono);}
+.sub-bloco{margin:6px 0 6px 16px; padding-left:14px; border-left:2px solid var(--line-strong);}
+.sub-bloco.concorrente{border-left-style:dashed; border-left-color:var(--amber);}
+.sub-bloco.sequencial{border-left-style:solid; border-left-color:var(--teal);}
+.sub-titulo{font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px; margin-bottom:4px;}
+.modo-pill{font-family:var(--font-mono); font-size:10px; padding:1px 6px; border-radius:10px;}
+.modo-pill.concorrente{background:var(--amber-soft); color:#7A521D;}
+.modo-pill.sequencial{background:var(--teal-soft); color:var(--teal-deep);}
+.nota-modo{font-size:11.5px; color:var(--ink-faint); margin-bottom:6px;}
+
+/* ---------- summary footer ---------- */
+.resumo{display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:6px;}
+.resumo .box .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-faint); display:block; margin-bottom:4px;}
+.resumo .box .val{font-family:var(--font-mono); font-size:20px; font-weight:600;}
+.resumo .box.destaque .val{color:var(--teal-deep);}
+.parcelas-select{margin-top:14px; display:flex; align-items:center; gap:10px; font-size:13px;}
+.parcelas-select select{padding:6px 10px; border:1px solid var(--line-strong); border-radius:7px;}
+.economia{margin-top:8px; font-size:12.5px; color:var(--ink-soft);}
+.economia b{color:var(--teal-deep); font-family:var(--font-mono);}
+
+.actions-row{display:flex; gap:10px; margin-top:18px;}
+.btn{padding:9px 16px; border-radius:8px; border:1px solid var(--line-strong); background:var(--surface); cursor:pointer; font-weight:500; font-size:13.5px;}
+.btn:hover{background:var(--surface-alt);}
+.btn.primary{background:var(--teal); border-color:var(--teal); color:#fff;}
+.btn.primary:hover{background:var(--teal-deep);}
+.btn.primary:disabled{background:var(--ink-faint); border-color:var(--ink-faint); cursor:not-allowed;}
+.btn.ghost{background:none;}
+
+.empty-state{padding:26px; text-align:center; color:var(--ink-faint); font-size:13.5px; border:1px dashed var(--line-strong); border-radius:var(--radius);}
+
+/* ---------- cadastros ---------- */
+.pill-nav{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:18px;}
+.pill-nav button{padding:7px 13px; border-radius:20px; border:1px solid var(--line-strong); background:var(--surface); cursor:pointer; font-size:13px;}
+.pill-nav button.active{background:var(--teal-deep); border-color:var(--teal-deep); color:#fff;}
+table.cadastro{width:100%; border-collapse:collapse; font-size:13.5px;}
+table.cadastro th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-faint); padding:6px 10px; border-bottom:1px solid var(--line);}
+table.cadastro td{padding:6px 10px; border-bottom:1px solid var(--line);}
+table.cadastro input{width:100%; padding:6px 8px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface);}
+table.cadastro input.short{width:80px;}
+.calc-readout{font-family:var(--font-mono); background:var(--teal-soft); color:var(--teal-deep); padding:2px 8px; border-radius:6px; font-size:13px;}
+.cad-note{font-size:12px; color:var(--ink-faint); margin-top:10px;}
+.preset-badges span{margin-right:4px;}
+
+/* ---------- catálogo de itens (cadastro) ---------- */
+.catalogo-item-card{border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; margin-bottom:12px; background:var(--surface);}
+.catalogo-item-card h4{margin:0 0 2px; font-size:14.5px;}
+.catalogo-item-card .meta{font-size:12px; color:var(--ink-faint); margin-bottom:8px;}
+
+/* ---------- explicador tab ---------- */
+.formula-box{
+  font-family:var(--font-mono); font-size:13px; background:var(--ink); color:#D9F0E8;
+  border-radius:var(--radius); padding:16px 18px; white-space:pre; overflow-x:auto; line-height:1.65;
+}
+.demo-toggle{display:flex; align-items:center; gap:10px; margin:16px 0;}
+.switch{position:relative; width:52px; height:28px; background:var(--surface-alt); border:1px solid var(--line-strong); border-radius:20px; cursor:pointer;}
+.switch .knob{position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%; background:var(--teal); transition:transform .15s ease;}
+.switch.on .knob{transform:translateX(24px); background:var(--amber);}
+.explic-tree{display:flex; flex-direction:column; align-items:flex-start; margin:18px 0;}
+.explic-node{border:1px solid var(--line-strong); border-radius:8px; padding:10px 14px; background:var(--surface); min-width:280px;}
+.explic-connector{width:2px; height:22px; background:var(--line-strong); margin-left:20px;}
+.explic-connector.concorrente{background:none; border-left:2px dashed var(--amber); width:0; margin-left:19px;}
+.explic-connector.sequencial{border-left:2px solid var(--teal); width:0; margin-left:19px;}
+
+/* ---------- propostas list ---------- */
+.proposta-card{border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:12px; background:var(--surface); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+.status-badge{padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:600;}
+.status-badge.fechada{background:#E4EDFB; color:#2A4E86;}
+.status-badge.efetivada{background:var(--teal-soft); color:var(--teal-deep);}
+.status-badge.expirada{background:var(--surface-alt); color:var(--ink-faint);}
+.status-badge.cancelada{background:var(--brick-soft); color:var(--brick);}
+
+/* ---------- modal ---------- */
+.modal-overlay{position:fixed; inset:0; background:rgba(20,30,25,.45); display:flex; align-items:center; justify-content:center; z-index:50; padding:20px;}
+.modal-overlay.hidden{display:none;}
+.modal{background:var(--surface); border-radius:14px; max-width:640px; width:100%; max-height:88vh; overflow:auto; padding:24px 26px;}
+.modal h3{margin:0 0 4px;}
+.modal .sub{color:var(--ink-soft); font-size:13px; margin-bottom:16px;}
+pre.json-preview{background:var(--ink); color:#D9F0E8; font-family:var(--font-mono); font-size:12px; padding:14px 16px; border-radius:8px; overflow:auto; max-height:280px;}
+.json-note{background:var(--amber-soft); border:1px solid #E3C88E; color:#6B4A16; border-radius:8px; padding:10px 12px; font-size:12.5px; margin-top:12px;}
+.modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:18px;}
+
+@media (max-width:860px){
+  .app{flex-direction:column;}
+  .sidebar{width:100%; height:auto; position:relative; flex-direction:row; align-items:center; flex-wrap:wrap;}
+  .brand{margin-bottom:0; margin-right:16px;}
+  .nav{flex-direction:row; flex-wrap:wrap;}
+  .sidebar-foot{margin-top:0; margin-left:auto; border-top:none;}
+  .content{padding:20px 16px 60px;}
+  .item-row-head{grid-template-columns:1fr; row-gap:8px;}
+  .resumo{grid-template-columns:repeat(2,1fr);}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="tag">PROTÓTIPO</span>
+      <h1>Precificação &amp; Propostas</h1>
+      <p>Chaves Soluções em Tecnologia</p>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-tab="proposta" class="active">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12h6M9 16h6M9 8h2"/><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5"/></svg>
+        Nova Proposta
+      </button>
+      <button data-tab="propostas">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        Propostas
+      </button>
+      <button data-tab="cadastros">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M4 12h3M17 12h3M12 4v3M12 17v3M6.3 6.3l2 2M15.7 15.7l2 2M6.3 17.7l2-2M15.7 8.3l2-2"/></svg>
+        Cadastros
+      </button>
+      <button data-tab="calculo">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="6" cy="18" r="2.2"/><path d="M8 6h6a2 2 0 0 1 2 2v2M8 18h6a2 2 0 0 0 2-2v-2"/></svg>
+        Como funciona o cálculo
+      </button>
+    </nav>
+    <div class="sidebar-foot">
+      <button onclick="location.reload()">↺ Reiniciar dados de exemplo</button>
+      <div class="credit">v0.1-proto · dados fictícios</div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="proto-banner">
+      <strong>⚠ Protótipo</strong>
+      <span>Esta tela demonstra o fluxo e a lógica de cálculo descritos no documento de design. Margens, custos-hora, custo fixo mensal e taxas de cartão aqui são <b>valores de exemplo</b> — serão substituídos pelos números reais assim que a clínica os fornecer (ver pendências do projeto). Edite qualquer valor em <b>Cadastros</b> para ver o efeito imediato nos cálculos.</span>
+    </div>
+
+    <!-- ===================== TAB: NOVA PROPOSTA ===================== -->
+    <section id="tab-proposta" class="tab-panel active">
+      <h2 class="page-title">Nova Proposta</h2>
+      <p class="page-sub">Monte a proposta combinando produtos, procedimentos, implantes e protocolos. Custo, margem e preço são calculados automaticamente pelo motor de precificação.</p>
+
+      <div class="stepper" id="stepper"></div>
+
+      <div class="card" id="card-paciente">
+        <p class="section-label">Passo 1 — Paciente</p>
+        <div id="paciente-area"></div>
+      </div>
+
+      <div class="card" id="card-itens" style="margin-top:16px;">
+        <p class="section-label">Passo 2 — Itens da proposta</p>
+        <div class="item-search">
+          <input type="text" id="busca-item" placeholder="Buscar por nome (ex: toxina, ozempic, gastroplastia)…" oninput="onBuscaItem(this.value)" autocomplete="off">
+          <div class="item-results" id="item-results" style="display:none;"></div>
+        </div>
+        <div class="itens-table" id="itens-table"></div>
+        <div id="itens-empty" class="empty-state" style="margin-top:14px;">Nenhum item adicionado ainda. Busque acima para começar.</div>
+      </div>
+
+      <div class="card" id="card-resumo" style="margin-top:16px;">
+        <p class="section-label">Resumo consolidado</p>
+        <div class="resumo" id="resumo-box"></div>
+        <div class="parcelas-select">
+          <label for="sel-parcelas">Parcelamento para toda a proposta:</label>
+          <select id="sel-parcelas" onchange="onChangeParcelas(this.value)"></select>
+        </div>
+        <div class="economia" id="economia-box"></div>
+        <div class="actions-row">
+          <button class="btn primary" id="btn-fechar" onclick="abrirModalFechar()" disabled>Fechar proposta</button>
+          <button class="btn ghost" onclick="limparProposta()">Limpar</button>
+        </div>
+      </div>
+
+      <div class="card" id="card-efetivacao" style="margin-top:16px; display:none;">
+        <p class="section-label">Passo 3 — Efetivação (pagamento real)</p>
+        <div id="efetivacao-area"></div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB: PROPOSTAS ===================== -->
+    <section id="tab-propostas" class="tab-panel">
+      <h2 class="page-title">Propostas</h2>
+      <p class="page-sub">Propostas fechadas nesta sessão. Ciclo de vida: rascunho → fechada → efetivada / expirada / cancelada.</p>
+      <div id="propostas-list"></div>
+    </section>
+
+    <!-- ===================== TAB: CADASTROS ===================== -->
+    <section id="tab-cadastros" class="tab-panel">
+      <h2 class="page-title">Cadastros</h2>
+      <p class="page-sub">Parâmetros que alimentam o motor de custo e preço. Alterar um valor aqui reflete imediatamente em Nova Proposta.</p>
+      <div class="pill-nav" id="cadastro-pills"></div>
+      <div class="card" id="cadastro-content"></div>
+    </section>
+
+    <!-- ===================== TAB: COMO FUNCIONA ===================== -->
+    <section id="tab-calculo" class="tab-panel">
+      <h2 class="page-title">Como funciona o cálculo</h2>
+      <p class="page-sub">O modelo de custo é único para qualquer tipo de item: uma árvore de componentes que pode incluir outros itens inteiros como sub-itens (composição recursiva).</p>
+
+      <div class="card">
+        <p class="section-label">Exemplo — Gastroplastia com anestesia (sala ocupada 2h)</p>
+        <div id="explic-arvore"></div>
+        <p class="nota-modo" style="margin-top:10px;">Sem a distinção concorrente/sequencial, o custeio por absorção contaria a mesma hora de sala duas vezes quando há sub-itens — inflando o custo real do procedimento.</p>
+
+        <div class="demo-toggle">
+          <div class="switch" id="switch-modo" onclick="toggleModoDemo()"><div class="knob"></div></div>
+          <div>
+            <div style="font-weight:600; font-size:13.5px;">Experimente: mude o modo da anestesia</div>
+            <div style="font-size:12px; color:var(--ink-soft);" id="switch-label">Concorrente — roda na mesma janela da sala</div>
+          </div>
+        </div>
+        <div id="explic-resultado"></div>
+      </div>
+
+      <div class="card">
+        <p class="section-label">Motor de custo</p>
+        <div class="formula-box" id="formula-custo"></div>
+      </div>
+
+      <div class="card">
+        <p class="section-label">Motor de preço</p>
+        <div class="formula-box" id="formula-preco"></div>
+        <p class="nota-modo" style="margin-top:10px;">A régua é <b>margem</b> (sobre o preço de venda), não markup (sobre o custo). O desconto à vista visto pelo paciente é exatamente a taxa de cartão economizada — nunca aparece como "juros".</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== MODAL: FECHAR PROPOSTA ===================== -->
+<div class="modal-overlay hidden" id="modal-fechar" onmousedown="onOverlayDown(event)" onmouseup="onOverlayUp(event)">
+  <div class="modal" onmousedown="event.stopPropagation()">
+    <h3>Fechar proposta</h3>
+    <p class="sub">Isso congela um snapshot dos preços atuais (validade de 30 dias) e gera o JSON que seria enviado à IA externa para montar o documento do paciente.</p>
+    <div id="modal-resumo"></div>
+    <p class="section-label" style="margin-top:16px;">Pré-visualização do JSON (sem custo/margem)</p>
+    <pre class="json-preview" id="json-preview"></pre>
+    <div class="json-note">Custo e margem nunca entram neste objeto — não basta ocultar na tela, o campo simplesmente não existe.</div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="fecharModal()">Cancelar</button>
+      <button class="btn primary" onclick="confirmarFechamento()">Confirmar fechamento</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   ESTADO — parâmetros editáveis em Cadastros (valores de exemplo)
+   ========================================================================= */
+const STATE = {
+  tipos: {
+    produto:      { id:'produto',      nome:'Produto Puro',      margem:0.25, preset:['Insumo'] },
+    procedimento: { id:'procedimento', nome:'Procedimento',      margem:0.40, preset:['Mão de obra','Sala','Equipamento','Descartável','Rateio'] },
+    implante:     { id:'implante',     nome:'Implante',          margem:0.35, preset:['Insumo','Sub-item'] },
+    protocolo:    { id:'protocolo',    nome:'Protocolo / Combo', margem:0.38, preset:['Sub-item'] },
+  },
+  profissionais: [
+    { id:'p1', nome:'Cirurgião responsável', papel:'Médico',     custoHora:400 },
+    { id:'p2', nome:'Anestesista',           papel:'Médico',     custoHora:300 },
+    { id:'p3', nome:'Médico esteta',         papel:'Médico',     custoHora:500 },
+    { id:'p4', nome:'Enfermagem',            papel:'Enfermagem', custoHora:80  },
+  ],
+  salas: [
+    { id:'s1', nome:'Sala Cirúrgica',                custoHora:600 },
+    { id:'s2', nome:'Consultório de Procedimentos',  custoHora:150  },
+  ],
+  equipamentos: [
+    { id:'e1', nome:'Bisturi elétrico',           custoHora:50 },
+    { id:'e2', nome:'Monitor multiparamétrico',   custoHora:20 },
+  ],
+  parametrosCusteio: { custoFixoMensal:50000, horasProdutivas:220 },
+  parametrosPrecificacao: { aliquota:0.06, arredondamento:10 },
+  taxasCartao: [
+    { parcelas:1,  min:0.0199, media:0.021, max:0.025 },
+    { parcelas:3,  min:0.032,  media:0.038, max:0.045 },
+    { parcelas:6,  min:0.052,  media:0.061, max:0.072 },
+    { parcelas:10, min:0.075,  media:0.088, max:0.101 },
+    { parcelas:12, min:0.088,  media:0.099, max:0.112 },
+  ],
+};
+
+/* Catálogo de itens. Itens com somenteComoComponente:true não aparecem na
+   busca principal — só existem como sub-itens de outros itens. */
+const CATALOGO = {
+  anestesia: {
+    id:'anestesia', nome:'Anestesia geral', tipo:'procedimento', somenteComoComponente:true,
+    duracaoPropria:2,
+    insumos:[{ nome:'Medicamentos anestésicos', custoUnit:150, qtd:1 }],
+    descartaveis:[], maoDeObra:[{ profissionalId:'p2', duracao:2 }],
+    salaId:null, equipamentoIds:[], usaRateio:false, subItens:[],
+  },
+  insercao_implante: {
+    id:'insercao_implante', nome:'Inserção de implante', tipo:'procedimento', somenteComoComponente:true,
+    duracaoPropria:0.3,
+    insumos:[], descartaveis:[],
+    maoDeObra:[{ profissionalId:'p3', duracao:0.3 }],
+    salaId:'s2', equipamentoIds:[], usaRateio:true, subItens:[],
+  },
+  consulta_inicial: {
+    id:'consulta_inicial', nome:'Consulta inicial', tipo:'procedimento', somenteComoComponente:true,
+    duracaoPropria:0.5,
+    insumos:[], descartaveis:[],
+    maoDeObra:[{ profissionalId:'p3', duracao:0.5 }],
+    salaId:'s2', equipamentoIds:[], usaRateio:true, subItens:[],
+  },
+  ozempic: {
+    id:'ozempic', nome:'Ozempic — caneta aplicadora', tipo:'produto',
+    duracaoPropria:0,
+    insumos:[{ nome:'Caneta Ozempic 1mg (via MedStock)', custoUnit:780, qtd:1 }],
+    descartaveis:[], maoDeObra:[], salaId:null, equipamentoIds:[], usaRateio:false, subItens:[],
+  },
+  toxina: {
+    id:'toxina', nome:'Toxina Botulínica — aplicação facial', tipo:'procedimento',
+    duracaoPropria:0.5,
+    insumos:[{ nome:'Toxina botulínica 50U (via MedStock)', custoUnit:520, qtd:1 }],
+    descartaveis:[{ nome:'Seringas e agulhas', custoUnit:18, qtd:1 }],
+    maoDeObra:[{ profissionalId:'p3', duracao:0.5 }],
+    salaId:'s2', equipamentoIds:[], usaRateio:true, subItens:[],
+  },
+  implante_hormonal: {
+    id:'implante_hormonal', nome:'Implante hormonal (pellet)', tipo:'implante',
+    duracaoPropria:0,
+    insumos:[{ nome:'Pellet hormonal (via MedStock)', custoUnit:950, qtd:1 }],
+    descartaveis:[], maoDeObra:[], salaId:null, equipamentoIds:[], usaRateio:false,
+    subItens:[{ itemId:'insercao_implante', modo:'sequencial', quantidade:1 }],
+  },
+  gastroplastia: {
+    id:'gastroplastia', nome:'Gastroplastia', tipo:'procedimento',
+    duracaoPropria:2,
+    insumos:[], descartaveis:[{ nome:'Kit cirúrgico', custoUnit:300, qtd:1 }],
+    maoDeObra:[{ profissionalId:'p1', duracao:2 }],
+    salaId:'s1', equipamentoIds:['e1'], usaRateio:true,
+    subItens:[{ itemId:'anestesia', modo:'concorrente', quantidade:1 }],
+  },
+  protocolo_emagrecimento: {
+    id:'protocolo_emagrecimento', nome:'Protocolo de Emagrecimento (3 meses)', tipo:'protocolo',
+    duracaoPropria:0,
+    insumos:[], descartaveis:[], maoDeObra:[], salaId:null, equipamentoIds:[], usaRateio:false,
+    subItens:[
+      { itemId:'consulta_inicial', modo:'sequencial', quantidade:1 },
+      { itemId:'ozempic',          modo:'sequencial', quantidade:3 },
+    ],
+  },
+};
+
+const PACIENTES = [
+  'Fernanda Albuquerque Ramos', 'Rodrigo Tavares Nunes',
+  'Beatriz Monteiro Salgado', 'Eduardo Campos Vieira',
+];
+
+/* =========================================================================
+   MOTOR DE CUSTO — árvore de componentes com recursão em sub-itens
+   ========================================================================= */
+function getProfissional(id){ return STATE.profissionais.find(p=>p.id===id); }
+function getSala(id){ return STATE.salas.find(s=>s.id===id); }
+function getEquipamento(id){ return STATE.equipamentos.find(e=>e.id===id); }
+
+function custear(itemId){
+  const item = CATALOGO[itemId];
+  let tempoBase = item.duracaoPropria || 0;
+
+  const custoInsumos      = item.insumos.reduce((s,i)=> s + i.custoUnit*i.qtd, 0);
+  const custoDescartaveis = item.descartaveis.reduce((s,d)=> s + d.custoUnit*d.qtd, 0);
+  const custoMaoDeObra    = item.maoDeObra.reduce((s,m)=>{
+    const prof = getProfissional(m.profissionalId);
+    return s + (prof ? prof.custoHora : 0) * (m.duracao ?? item.duracaoPropria);
+  }, 0);
+
+  let custoSubItens = 0;
+  const subDetalhes = [];
+  for (const sub of item.subItens){
+    const qtd = sub.quantidade || 1;
+    const r = custear(sub.itemId);
+    if (sub.modo === 'sequencial'){
+      custoSubItens += r.custoTotal * qtd;
+      tempoBase += r.tempoBase * qtd;
+    } else {
+      custoSubItens += r.custoDiretoSemEstrutura * qtd;
+    }
+    subDetalhes.push({ ...sub, resultado:r });
+  }
+
+  const sala = item.salaId ? getSala(item.salaId) : null;
+  const custoSala = sala ? sala.custoHora * tempoBase : 0;
+  const custoEquipamento = (item.equipamentoIds||[]).reduce((s,id)=>{
+    const eq = getEquipamento(id);
+    return s + (eq ? eq.custoHora : 0) * tempoBase;
+  }, 0);
+  const rateioUnit = STATE.parametrosCusteio.custoFixoMensal / STATE.parametrosCusteio.horasProdutivas;
+  const custoRateio = item.usaRateio ? tempoBase * rateioUnit : 0;
+
+  const custoDiretoSemEstrutura = custoInsumos + custoDescartaveis + custoMaoDeObra;
+  const custoTotal = custoDiretoSemEstrutura + custoSala + custoEquipamento + custoRateio + custoSubItens;
+
+  return {
+    itemId, tempoBase, custoInsumos, custoDescartaveis, custoMaoDeObra,
+    custoSala, custoEquipamento, custoRateio, custoSubItens,
+    custoDiretoSemEstrutura, custoTotal, subDetalhes, rateioUnit,
+  };
+}
+
+/* =========================================================================
+   MOTOR DE PREÇO
+   ========================================================================= */
+function precificar(custo, margem, aliquota, taxaCartao){
+  const base = (1 - margem);
+  const avista    = custo / (base * (1 - aliquota));
+  const parcelado = custo / (base * (1 - aliquota - taxaCartao));
+  return { avista, parcelado };
+}
+function arredondar(valor){
+  const passo = STATE.parametrosPrecificacao.arredondamento;
+  if (!passo) return valor;
+  return Math.round(valor / passo) * passo;
+}
+function margemRealizada(custo, precoFixado, aliquota, taxaReal){
+  const liquido = precoFixado * (1 - aliquota - taxaReal);
+  return 1 - (custo / liquido);
+}
+
+/* =========================================================================
+   FORMATAÇÃO
+   ========================================================================= */
+const fmtBRL = (v) => new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' }).format(v);
+const fmtPct = (v, casas=1) => (v*100).toFixed(casas) + '%';
+const fmtH   = (v) => v === 1 ? '1h' : (Number.isInteger(v*60) ? (v*60/60).toString().replace('.',',') + 'h' : (v*60)+'min');
+
+/* =========================================================================
+   ESTADO DA PROPOSTA ATUAL
+   ========================================================================= */
+let propostaAtual = {
+  paciente: null,
+  itens: [],        // { instanceId, catalogId, quantidade }
+  parcelasSelecionadas: 6,
+  status: 'rascunho',
+  snapshot: null,
+};
+let propostasSalvas = [];
+let uidCounter = 1;
+
+function novoId(){ return 'i' + (uidCounter++); }
+
+function linhaCalculada(instancia){
+  const r = custear(instancia.catalogId);
+  const item = CATALOGO[instancia.catalogId];
+  const tipo = STATE.tipos[item.tipo];
+  const custoTotal = r.custoTotal * instancia.quantidade;
+  const taxa = STATE.taxasCartao.find(t => t.parcelas === propostaAtual.parcelasSelecionadas) || STATE.taxasCartao[0];
+  const aliquota = STATE.parametrosPrecificacao.aliquota;
+  const precoAvista    = arredondar(precificar(custoTotal, tipo.margem, aliquota, 0).avista);
+  const precoParcMin   = arredondar(precificar(custoTotal, tipo.margem, aliquota, taxa.min).parcelado);
+  const precoParcMedia = arredondar(precificar(custoTotal, tipo.margem, aliquota, taxa.media).parcelado);
+  const precoParcMax   = arredondar(precificar(custoTotal, tipo.margem, aliquota, taxa.max).parcelado);
+  return { r, item, tipo, custoTotal, precoAvista, precoParcMin, precoParcMedia, precoParcMax, taxa };
+}
+
+/* =========================================================================
+   RENDER — NOVA PROPOSTA
+   ========================================================================= */
+function renderStepper(){
+  const step1 = !!propostaAtual.paciente;
+  const step2 = propostaAtual.itens.length > 0;
+  const step3 = propostaAtual.status !== 'rascunho';
+  document.getElementById('stepper').innerHTML = `
+    <div class="step ${step1?'done':'current'}"><span class="n">1</span> Paciente</div>
+    <div class="step ${step2?'done':(step1?'current':'')}"><span class="n">2</span> Itens</div>
+    <div class="step ${step3?'done':(step2?'current':'')}"><span class="n">3</span> Fechamento &amp; Efetivação</div>
+  `;
+}
+
+function renderPaciente(){
+  const area = document.getElementById('paciente-area');
+  if (propostaAtual.paciente){
+    area.innerHTML = `
+      <div class="patient-selected">
+        <span class="name">${propostaAtual.paciente}</span>
+        <button class="link-btn" onclick="trocarPaciente()">trocar</button>
+      </div>`;
+    return;
+  }
+  area.innerHTML = `
+    <div class="patient-search">
+      <input type="text" placeholder="Buscar paciente…" oninput="filtrarPacientes(this.value)" id="busca-paciente">
+      <div class="patient-list" id="patient-list"></div>
+    </div>`;
+  filtrarPacientes('');
+}
+function filtrarPacientes(termo){
+  const list = document.getElementById('patient-list');
+  if (!list) return;
+  const filtrados = PACIENTES.filter(p => p.toLowerCase().includes(termo.toLowerCase()));
+  list.innerHTML = filtrados.map(p => `<div class="patient-row" onclick="selecionarPaciente('${p.replace(/'/g,"\\'")}')">${p}</div>`).join('') ||
+    `<div style="padding:8px 12px; color:var(--ink-faint); font-size:13px;">Nenhum paciente encontrado.</div>`;
+}
+function selecionarPaciente(nome){ propostaAtual.paciente = nome; renderTudoProposta(); }
+function trocarPaciente(){ propostaAtual.paciente = null; renderTudoProposta(); }
+
+function onBuscaItem(termo){
+  const resultsBox = document.getElementById('item-results');
+  if (!termo.trim()){ resultsBox.style.display='none'; return; }
+  const termoL = termo.toLowerCase();
+  const resultados = Object.values(CATALOGO).filter(it => !it.somenteComoComponente && it.nome.toLowerCase().includes(termoL));
+  if (!resultados.length){
+    resultsBox.innerHTML = `<div style="padding:10px 12px; color:var(--ink-faint); font-size:13px;">Nenhum item encontrado.</div>`;
+    resultsBox.style.display='block';
+    return;
+  }
+  resultsBox.innerHTML = resultados.map(it => `
+    <div class="item-result" onclick="adicionarItem('${it.id}')">
+      <div>
+        <div>${it.nome}</div>
+        <div class="meta"><span class="badge ${it.tipo}">${STATE.tipos[it.tipo].nome}</span></div>
+      </div>
+      <span class="link-btn">Adicionar</span>
+    </div>`).join('');
+  resultsBox.style.display='block';
+}
+document.addEventListener('click', (e)=>{
+  const box = document.getElementById('item-results');
+  const input = document.getElementById('busca-item');
+  if (box && input && !box.contains(e.target) && e.target !== input) box.style.display='none';
+});
+
+function adicionarItem(catalogId){
+  propostaAtual.itens.push({ instanceId: novoId(), catalogId, quantidade: 1 });
+  document.getElementById('busca-item').value = '';
+  document.getElementById('item-results').style.display='none';
+  renderTudoProposta();
+}
+function removerItem(instanceId){
+  propostaAtual.itens = propostaAtual.itens.filter(i => i.instanceId !== instanceId);
+  renderTudoProposta();
+}
+function alterarQuantidade(instanceId, valor){
+  const inst = propostaAtual.itens.find(i => i.instanceId === instanceId);
+  if (inst) inst.quantidade = Math.max(1, parseInt(valor)||1);
+  renderTudoProposta();
+}
+function onChangeParcelas(valor){
+  propostaAtual.parcelasSelecionadas = parseInt(valor);
+  renderTudoProposta();
+}
+
+function renderArvore(r, item, nivel){
+  let html = '';
+  const linhas = [];
+  if (r.custoInsumos)      linhas.push(['Insumo(s)', r.custoInsumos]);
+  if (r.custoDescartaveis) linhas.push(['Descartável(is)', r.custoDescartaveis]);
+  if (r.custoMaoDeObra)    linhas.push(['Mão de obra' + (item.duracaoPropria?` (${fmtH(item.duracaoPropria)})`:''), r.custoMaoDeObra]);
+  if (r.custoSala)         linhas.push([`Sala × ${fmtH(r.tempoBase)}`, r.custoSala]);
+  if (r.custoEquipamento)  linhas.push([`Equipamento × ${fmtH(r.tempoBase)}`, r.custoEquipamento]);
+  if (r.custoRateio)       linhas.push([`Rateio fixo × ${fmtH(r.tempoBase)}`, r.custoRateio]);
+  html += linhas.map(([lbl,v]) => `<div class="linha-custo"><span>${lbl}</span><span class="v">${fmtBRL(v)}</span></div>`).join('');
+
+  for (const sub of r.subDetalhes){
+    const subItem = CATALOGO[sub.itemId];
+    const qtdTxt = sub.quantidade > 1 ? ` × ${sub.quantidade}` : '';
+    html += `
+      <div class="sub-bloco ${sub.modo}">
+        <div class="sub-titulo">${subItem.nome}${qtdTxt} <span class="modo-pill ${sub.modo}">${sub.modo}</span></div>
+        <div class="nota-modo">${sub.modo === 'concorrente'
+          ? 'Roda na mesma janela da sala do item-pai — soma honorário/insumo, não soma tempo de sala/equipamento/rateio.'
+          : 'Acontece em tempo adicional — soma custo completo e tempo.'}</div>
+        ${renderArvore(sub.resultado, subItem, nivel+1)}
+      </div>`;
+  }
+  return html;
+}
+
+function renderItensTable(){
+  const table = document.getElementById('itens-table');
+  const empty = document.getElementById('itens-empty');
+  if (!propostaAtual.itens.length){
+    table.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  table.innerHTML = propostaAtual.itens.map(inst => {
+    const calc = linhaCalculada(inst);
+    const gaugePct = Math.min(100, (calc.tipo.margem / 0.6) * 100);
+    return `
+      <div class="item-row">
+        <div class="item-row-head">
+          <div>
+            <div class="nome">${calc.item.nome}</div>
+            <span class="badge ${calc.item.tipo}">${calc.tipo.nome}</span>
+            <button class="toggle-detail" style="display:inline; padding:0; margin-left:8px;" onclick="toggleDetail('${inst.instanceId}')">ver detalhamento</button>
+          </div>
+          <div><input type="number" min="1" class="qtd-input" value="${inst.quantidade}" onchange="alterarQuantidade('${inst.instanceId}', this.value)"></div>
+          <div class="readout">
+            <span class="lbl">Custo</span>${fmtBRL(calc.custoTotal)}
+            <div class="gauge" title="Margem-alvo: ${fmtPct(calc.tipo.margem)}"><div class="gauge-fill" style="width:${gaugePct}%"></div></div>
+            <span style="font-size:11px; color:var(--ink-faint);">margem ${fmtPct(calc.tipo.margem)}</span>
+          </div>
+          <div class="readout">
+            <span class="lbl">À vista</span>${fmtBRL(calc.precoAvista)}<br>
+            <span class="lbl" style="margin-top:6px;">Parcelado (${propostaAtual.parcelasSelecionadas}x)</span>
+            ${fmtBRL(calc.precoParcMedia)}
+            <div style="font-size:11px; color:var(--ink-faint);">banda ${fmtBRL(calc.precoParcMin)} – ${fmtBRL(calc.precoParcMax)}</div>
+          </div>
+          <div class="row-actions">
+            <button class="icon-btn" title="Remover" onclick="removerItem('${inst.instanceId}')">✕</button>
+          </div>
+        </div>
+        <div class="item-detail" id="detail-${inst.instanceId}">
+          <div class="arvore">${renderArvore(calc.r, calc.item, 0)}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+function toggleDetail(instanceId){
+  document.getElementById('detail-' + instanceId).classList.toggle('open');
+}
+
+function renderResumo(){
+  const itens = propostaAtual.itens.map(linhaCalculada);
+  const custoTotal    = itens.reduce((s,c)=> s + c.custoTotal, 0);
+  const avistaTotal   = itens.reduce((s,c)=> s + c.precoAvista, 0);
+  const parceladoTotal= itens.reduce((s,c)=> s + c.precoParcMedia, 0);
+  const margemMedia   = custoTotal > 0 ? (1 - custoTotal/parceladoTotal) : 0;
+
+  document.getElementById('resumo-box').innerHTML = `
+    <div class="box"><span class="lbl">Custo total</span><span class="val">${fmtBRL(custoTotal)}</span></div>
+    <div class="box destaque"><span class="lbl">Total à vista</span><span class="val">${fmtBRL(avistaTotal)}</span></div>
+    <div class="box destaque"><span class="lbl">Total parcelado</span><span class="val">${fmtBRL(parceladoTotal)}</span></div>
+    <div class="box"><span class="lbl">Margem agregada (parcelado)</span><span class="val">${fmtPct(margemMedia)}</span></div>
+  `;
+  const sel = document.getElementById('sel-parcelas');
+  sel.innerHTML = STATE.taxasCartao.map(t => `<option value="${t.parcelas}" ${t.parcelas===propostaAtual.parcelasSelecionadas?'selected':''}>${t.parcelas}x</option>`).join('');
+  document.getElementById('economia-box').innerHTML = itens.length
+    ? `Economia pagando à vista: <b>${fmtBRL(parceladoTotal - avistaTotal)}</b> — este valor é exatamente a taxa de cartão que a clínica deixa de pagar; o paciente nunca vê "juros".`
+    : '';
+  document.getElementById('btn-fechar').disabled = !(propostaAtual.paciente && itens.length);
+}
+
+function renderEfetivacao(){
+  const card = document.getElementById('card-efetivacao');
+  if (propostaAtual.status === 'rascunho'){ card.style.display='none'; return; }
+  card.style.display='block';
+  const snap = propostaAtual.snapshot;
+  const area = document.getElementById('efetivacao-area');
+  if (propostaAtual.status === 'fechada'){
+    area.innerHTML = `
+      <p style="font-size:13.5px; color:var(--ink-soft); margin-top:0;">Proposta fechada em ${snap.parcelas}x, valor total parcelado congelado em <b>${fmtBRL(snap.parceladoTotal)}</b>. Informe a taxa real cobrada pela maquininha/bandeira efetivamente usada para calcular a margem realizada.</p>
+      <div style="display:flex; align-items:end; gap:16px; flex-wrap:wrap;">
+        <div>
+          <label style="font-size:12px; color:var(--ink-faint); display:block; margin-bottom:4px;">Taxa real da operação (%)</label>
+          <input type="number" step="0.1" id="taxa-real-input" value="${(snap.taxaMedia*100).toFixed(1)}" style="width:100px; padding:7px 9px; border:1px solid var(--line-strong); border-radius:7px;">
+        </div>
+        <button class="btn primary" onclick="efetivarProposta()">Efetivar</button>
+      </div>
+      <p class="nota-modo" style="margin-top:10px;">Em produção, a taxa seria determinada automaticamente pela tabela bandeira × parcelas × maquininha (ver Cadastros → Taxas de Cartão).</p>
+    `;
+  } else if (propostaAtual.status === 'efetivada'){
+    const delta = snap.margemRealizada - snap.margemEstimada;
+    const cor = delta >= 0 ? 'var(--teal-deep)' : 'var(--brick)';
+    area.innerHTML = `
+      <div class="resumo" style="grid-template-columns:repeat(3,1fr);">
+        <div class="box"><span class="lbl">Margem estimada</span><span class="val">${fmtPct(snap.margemEstimada)}</span></div>
+        <div class="box"><span class="lbl">Taxa real aplicada</span><span class="val">${fmtPct(snap.taxaReal)}</span></div>
+        <div class="box"><span class="lbl">Margem realizada</span><span class="val" style="color:${cor}">${fmtPct(snap.margemRealizada)}</span></div>
+      </div>
+      <p style="font-size:13px; color:var(--ink-soft); margin-top:14px;">${delta >= 0 ? 'A margem realizada ficou igual ou acima da estimada.' : 'A margem realizada ficou abaixo da estimada — a taxa real foi maior que a taxa média assumida no fechamento.'}</p>
+    `;
+  }
+}
+
+function efetivarProposta(){
+  const taxaReal = parseFloat(document.getElementById('taxa-real-input').value) / 100;
+  const snap = propostaAtual.snapshot;
+  const aliquota = STATE.parametrosPrecificacao.aliquota;
+  snap.taxaReal = taxaReal;
+  snap.margemRealizada = margemRealizada(snap.custoTotal, snap.parceladoTotal, aliquota, taxaReal);
+  propostaAtual.status = 'efetivada';
+  const salva = propostasSalvas.find(p => p.id === snap.id);
+  if (salva){ salva.status = 'efetivada'; salva.taxaReal = taxaReal; salva.margemRealizada = snap.margemRealizada; }
+  renderTudoProposta();
+  renderPropostasList();
+}
+
+function renderTudoProposta(){
+  renderStepper();
+  renderPaciente();
+  renderItensTable();
+  renderResumo();
+  renderEfetivacao();
+}
+
+function limparProposta(){
+  propostaAtual = { paciente:null, itens:[], parcelasSelecionadas:6, status:'rascunho', snapshot:null };
+  renderTudoProposta();
+}
+
+/* =========================================================================
+   MODAL — FECHAR PROPOSTA
+   ========================================================================= */
+let mouseDownOnOverlay = false;
+function onOverlayDown(e){ mouseDownOnOverlay = (e.target.id === 'modal-fechar'); }
+function onOverlayUp(e){ if (mouseDownOnOverlay && e.target.id === 'modal-fechar') fecharModal(); mouseDownOnOverlay = false; }
+
+function abrirModalFechar(){
+  const itens = propostaAtual.itens.map(linhaCalculada);
+  const custoTotal     = itens.reduce((s,c)=> s + c.custoTotal, 0);
+  const avistaTotal    = itens.reduce((s,c)=> s + c.precoAvista, 0);
+  const parceladoTotal = itens.reduce((s,c)=> s + c.precoParcMedia, 0);
+  const taxa = STATE.taxasCartao.find(t => t.parcelas === propostaAtual.parcelasSelecionadas);
+  const margemEstimada = 1 - custoTotal/parceladoTotal;
+  const hoje = new Date();
+  const validade = new Date(hoje.getTime() + 30*24*60*60*1000);
+
+  document.getElementById('modal-resumo').innerHTML = `
+    <div class="resumo" style="grid-template-columns:repeat(2,1fr);">
+      <div class="box"><span class="lbl">Paciente</span><span class="val" style="font-size:15px;">${propostaAtual.paciente}</span></div>
+      <div class="box"><span class="lbl">Validade</span><span class="val" style="font-size:15px;">${validade.toLocaleDateString('pt-BR')}</span></div>
+    </div>`;
+
+  const jsonObj = {
+    proposta_id: 'PROP-' + Date.now().toString().slice(-6),
+    validade_ate: validade.toISOString().slice(0,10),
+    paciente: propostaAtual.paciente,
+    itens: itens.map(c => ({ nome: c.item.nome, descricao: STATE.tipos[c.item.tipo].nome, qtd: propostaAtual.itens.find(i=>i.catalogId===c.item.id).quantidade, valor: Math.round(c.precoParcMedia*100)/100 })),
+    total_avista: Math.round(avistaTotal*100)/100,
+    total_parcelado: Math.round(parceladoTotal*100)/100,
+    parcelamento: { parcelas: propostaAtual.parcelasSelecionadas, valor_parcela: Math.round((parceladoTotal/propostaAtual.parcelasSelecionadas)*100)/100 },
+    template_instrucao: "Gerar orçamento formatado para o paciente com base nos itens e valores abaixo, seguindo o modelo visual fornecido pela clínica.",
+  };
+  document.getElementById('json-preview').textContent = JSON.stringify(jsonObj, null, 2);
+
+  propostaAtual._pendingSnapshot = {
+    id: jsonObj.proposta_id, custoTotal, avistaTotal, parceladoTotal,
+    parcelas: propostaAtual.parcelasSelecionadas, taxaMedia: taxa.media,
+    margemEstimada, validade: validade.toLocaleDateString('pt-BR'),
+  };
+
+  document.getElementById('modal-fechar').classList.remove('hidden');
+}
+function fecharModal(){ document.getElementById('modal-fechar').classList.add('hidden'); }
+
+function confirmarFechamento(){
+  const snap = propostaAtual._pendingSnapshot;
+  propostaAtual.snapshot = snap;
+  propostaAtual.status = 'fechada';
+  propostasSalvas.push({
+    id: snap.id, paciente: propostaAtual.paciente, itensCount: propostaAtual.itens.length,
+    custoTotal: snap.custoTotal, parceladoTotal: snap.parceladoTotal, avistaTotal: snap.avistaTotal,
+    parcelas: snap.parcelas, margemEstimada: snap.margemEstimada, validade: snap.validade, status:'fechada',
+  });
+  fecharModal();
+  renderTudoProposta();
+  renderPropostasList();
+}
+
+/* =========================================================================
+   RENDER — PROPOSTAS (lista)
+   ========================================================================= */
+function renderPropostasList(){
+  const box = document.getElementById('propostas-list');
+  if (!propostasSalvas.length){
+    box.innerHTML = `<div class="empty-state">Nenhuma proposta fechada nesta sessão ainda. Feche uma proposta em "Nova Proposta" para vê-la aqui.</div>`;
+    return;
+  }
+  box.innerHTML = propostasSalvas.map(p => `
+    <div class="proposta-card">
+      <div>
+        <div style="font-weight:600;">${p.paciente}</div>
+        <div style="font-size:12px; color:var(--ink-faint);">${p.id} · ${p.itensCount} item(ns) · válida até ${p.validade}</div>
+      </div>
+      <div style="display:flex; gap:22px; align-items:center; flex-wrap:wrap;">
+        <div class="readout"><span class="lbl">Total parcelado (${p.parcelas}x)</span>${fmtBRL(p.parceladoTotal)}</div>
+        <div class="readout"><span class="lbl">Margem ${p.status==='efetivada'?'realizada':'estimada'}</span>${fmtPct(p.status==='efetivada'?p.margemRealizada:p.margemEstimada)}</div>
+        <div>
+          <span class="status-badge ${p.status}">${p.status}</span><br>
+          <select style="margin-top:6px; font-size:11.5px; padding:2px 4px;" onchange="alterarStatusDemo('${p.id}', this.value)">
+            <option value="fechada" ${p.status==='fechada'?'selected':''}>fechada</option>
+            <option value="efetivada" ${p.status==='efetivada'?'selected':''}>efetivada</option>
+            <option value="expirada" ${p.status==='expirada'?'selected':''}>expirada</option>
+            <option value="cancelada" ${p.status==='cancelada'?'selected':''}>cancelada</option>
+          </select>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function alterarStatusDemo(id, status){
+  const p = propostasSalvas.find(x => x.id === id);
+  if (p) p.status = status;
+  renderPropostasList();
+}
+
+/* =========================================================================
+   RENDER — CADASTROS
+   ========================================================================= */
+const CADASTRO_TABS = [
+  { id:'catalogo', label:'Itens & Componentes' },
+  { id:'tipos', label:'Tipos de Item' },
+  { id:'profissionais', label:'Profissionais' },
+  { id:'salas', label:'Salas' },
+  { id:'equipamentos', label:'Equipamentos' },
+  { id:'custeio', label:'Parâmetros de Custeio' },
+  { id:'taxas', label:'Taxas de Cartão' },
+  { id:'precificacao', label:'Parâmetros de Precificação' },
+];
+let cadastroAtivo = 'catalogo';
+
+function renderCadastroPills(){
+  document.getElementById('cadastro-pills').innerHTML = CADASTRO_TABS.map(t =>
+    `<button class="${t.id===cadastroAtivo?'active':''}" onclick="selecionarCadastro('${t.id}')">${t.label}</button>`
+  ).join('');
+}
+function selecionarCadastro(id){ cadastroAtivo = id; renderCadastroContent(); renderCadastroPills(); }
+
+function renderCadastroContent(){
+  const box = document.getElementById('cadastro-content');
+  if (cadastroAtivo === 'tipos'){
+    box.innerHTML = `
+      <table class="cadastro">
+        <thead><tr><th>Tipo</th><th>Margem-alvo</th><th>Componentes (preset)</th></tr></thead>
+        <tbody>${Object.values(STATE.tipos).map(t => `
+          <tr>
+            <td>${t.nome}</td>
+            <td><input class="short" type="number" step="1" value="${(t.margem*100).toFixed(0)}" onchange="STATE.tipos['${t.id}'].margem=this.value/100; renderTudoProposta();"> %</td>
+            <td class="preset-badges">${t.preset.map(p=>`<span class="badge protocolo">${p}</span>`).join('')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <p class="cad-note">Margem é fixa por tipo — não é sobrescrita item a item. Adicionar um tipo novo é configuração, não código: novos presets de componentes podem ser montados livremente na tela de Itens & Componentes.</p>`;
+  } else if (cadastroAtivo === 'profissionais'){
+    box.innerHTML = `
+      <table class="cadastro">
+        <thead><tr><th>Nome</th><th>Papel</th><th>Custo-hora</th></tr></thead>
+        <tbody>${STATE.profissionais.map((p,idx) => `
+          <tr>
+            <td><input value="${p.nome}" onchange="STATE.profissionais[${idx}].nome=this.value; renderTudoProposta();"></td>
+            <td><input value="${p.papel}" onchange="STATE.profissionais[${idx}].papel=this.value;"></td>
+            <td>R$ <input class="short" type="number" value="${p.custoHora}" onchange="STATE.profissionais[${idx}].custoHora=parseFloat(this.value)||0; renderTudoProposta();"> /h</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } else if (cadastroAtivo === 'salas'){
+    box.innerHTML = `
+      <table class="cadastro">
+        <thead><tr><th>Sala</th><th>Custo-hora</th></tr></thead>
+        <tbody>${STATE.salas.map((s,idx) => `
+          <tr>
+            <td><input value="${s.nome}" onchange="STATE.salas[${idx}].nome=this.value;"></td>
+            <td>R$ <input class="short" type="number" value="${s.custoHora}" onchange="STATE.salas[${idx}].custoHora=parseFloat(this.value)||0; renderTudoProposta();"> /h</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } else if (cadastroAtivo === 'equipamentos'){
+    box.innerHTML = `
+      <table class="cadastro">
+        <thead><tr><th>Equipamento</th><th>Custo-hora</th></tr></thead>
+        <tbody>${STATE.equipamentos.map((e,idx) => `
+          <tr>
+            <td><input value="${e.nome}" onchange="STATE.equipamentos[${idx}].nome=this.value;"></td>
+            <td>R$ <input class="short" type="number" value="${e.custoHora}" onchange="STATE.equipamentos[${idx}].custoHora=parseFloat(this.value)||0; renderTudoProposta();"> /h</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } else if (cadastroAtivo === 'custeio'){
+    const rateio = STATE.parametrosCusteio.custoFixoMensal / STATE.parametrosCusteio.horasProdutivas;
+    box.innerHTML = `
+      <table class="cadastro">
+        <tbody>
+          <tr><th style="text-align:left;">Custo fixo mensal</th>
+            <td>R$ <input type="number" value="${STATE.parametrosCusteio.custoFixoMensal}" style="width:140px;" onchange="STATE.parametrosCusteio.custoFixoMensal=parseFloat(this.value)||0; renderTudoProposta(); renderCadastroContent();"></td></tr>
+          <tr><th style="text-align:left;">Horas produtivas / mês</th>
+            <td><input type="number" value="${STATE.parametrosCusteio.horasProdutivas}" style="width:80px;" onchange="STATE.parametrosCusteio.horasProdutivas=parseFloat(this.value)||1; renderTudoProposta(); renderCadastroContent();"></td></tr>
+          <tr><th style="text-align:left;">Rateio calculado</th><td><span class="calc-readout">${fmtBRL(rateio)}/h</span></td></tr>
+        </tbody>
+      </table>
+      <p class="cad-note">Pendência do cliente: valor real do custo fixo mensal (aluguel, folha administrativa, contas). Horas produtivas já definidas em 220h/mês.</p>`;
+  } else if (cadastroAtivo === 'taxas'){
+    box.innerHTML = `
+      <table class="cadastro">
+        <thead><tr><th>Parcelas</th><th>Mín.</th><th>Média</th><th>Máx.</th></tr></thead>
+        <tbody>${STATE.taxasCartao.map((t,idx) => `
+          <tr>
+            <td>${t.parcelas}x</td>
+            <td><input class="short" type="number" step="0.1" value="${(t.min*100).toFixed(1)}" onchange="STATE.taxasCartao[${idx}].min=this.value/100; renderTudoProposta();"> %</td>
+            <td><input class="short" type="number" step="0.1" value="${(t.media*100).toFixed(1)}" onchange="STATE.taxasCartao[${idx}].media=this.value/100; renderTudoProposta();"> %</td>
+            <td><input class="short" type="number" step="0.1" value="${(t.max*100).toFixed(1)}" onchange="STATE.taxasCartao[${idx}].max=this.value/100; renderTudoProposta();"> %</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <p class="cad-note">Pendência do cliente: tabela real por bandeira × parcelas × maquininha. Aqui simplificada para mín/média/máx por número de parcelas.</p>`;
+  } else if (cadastroAtivo === 'precificacao'){
+    box.innerHTML = `
+      <table class="cadastro">
+        <tbody>
+          <tr><th style="text-align:left;">Alíquota única</th>
+            <td><input class="short" type="number" step="0.1" value="${(STATE.parametrosPrecificacao.aliquota*100).toFixed(1)}" onchange="STATE.parametrosPrecificacao.aliquota=this.value/100; renderTudoProposta();"> %</td></tr>
+          <tr><th style="text-align:left;">Arredondamento (múltiplos de)</th>
+            <td>R$ <input class="short" type="number" value="${STATE.parametrosPrecificacao.arredondamento}" onchange="STATE.parametrosPrecificacao.arredondamento=parseFloat(this.value)||0; renderTudoProposta();"></td></tr>
+        </tbody>
+      </table>
+      <p class="cad-note">Arredondamento aplicado depois do cálculo de preço, para não corroer a margem.</p>`;
+  } else if (cadastroAtivo === 'catalogo'){
+    box.innerHTML = Object.values(CATALOGO).filter(it=>!it.somenteComoComponente).map(it => {
+      const r = custear(it.id);
+      return `
+      <div class="catalogo-item-card">
+        <h4>${it.nome} <span class="badge ${it.tipo}">${STATE.tipos[it.tipo].nome}</span></h4>
+        <div class="meta">Custo calculado (qtd. 1): <span class="calc-readout">${fmtBRL(r.custoTotal)}</span></div>
+        <div class="arvore">${renderArvore(r, it, 0)}</div>
+      </div>`;
+    }).join('') + `<p class="cad-note">Itens marcados como "somente como componente" (ex.: Anestesia, Consulta inicial, Inserção de implante) não aparecem na busca de Nova Proposta — só existem dentro de outros itens.</p>`;
+  }
+}
+
+/* =========================================================================
+   RENDER — COMO FUNCIONA O CÁLCULO
+   ========================================================================= */
+let modoDemoSequencial = false;
+function toggleModoDemo(){
+  modoDemoSequencial = !modoDemoSequencial;
+  document.getElementById('switch-modo').classList.toggle('on', modoDemoSequencial);
+  document.getElementById('switch-label').textContent = modoDemoSequencial
+    ? 'Sequencial — acontece em tempo adicional (soma tudo)'
+    : 'Concorrente — roda na mesma janela da sala';
+  renderExplicResultado();
+}
+function custearGastroDemo(modo){
+  const anestesia = custear('anestesia');
+  const gastro = CATALOGO.gastroplastia;
+  let tempoBase = gastro.duracaoPropria;
+  let custoSubItens;
+  if (modo === 'sequencial'){ custoSubItens = anestesia.custoTotal; tempoBase += anestesia.tempoBase; }
+  else { custoSubItens = anestesia.custoDiretoSemEstrutura; }
+  const sala = getSala(gastro.salaId).custoHora * tempoBase;
+  const equip = getEquipamento('e1').custoHora * tempoBase;
+  const rateio = tempoBase * (STATE.parametrosCusteio.custoFixoMensal / STATE.parametrosCusteio.horasProdutivas);
+  const maoObra = getProfissional('p1').custoHora * gastro.duracaoPropria;
+  const descart = gastro.descartaveis[0].custoUnit;
+  const total = maoObra + descart + sala + equip + rateio + custoSubItens;
+  return { tempoBase, sala, equip, rateio, maoObra, descart, custoSubItens, total };
+}
+function renderExplicResultado(){
+  const modo = modoDemoSequencial ? 'sequencial' : 'concorrente';
+  const d = custearGastroDemo(modo);
+  document.getElementById('explic-resultado').innerHTML = `
+    <div class="resumo" style="grid-template-columns:repeat(3,1fr); margin-top:4px;">
+      <div class="box"><span class="lbl">Tempo-base (sala/equip/rateio)</span><span class="val">${fmtH(d.tempoBase)}</span></div>
+      <div class="box"><span class="lbl">Custo do sub-item somado</span><span class="val">${fmtBRL(d.custoSubItens)}</span></div>
+      <div class="box destaque"><span class="lbl">Custo total da Gastroplastia</span><span class="val">${fmtBRL(d.total)}</span></div>
+    </div>
+    <p style="font-size:12.5px; color:var(--ink-soft); margin-top:10px;">${modo==='concorrente'
+      ? 'Sala, equipamento e rateio são cobrados sobre 2h (o tempo real de ocupação) — não 4h.'
+      : 'Se a anestesia fosse sequencial, a sala ficaria ocupada por 4h no total, e o custo de sala/equipamento/rateio praticamente dobra.'}</p>
+  `;
+}
+function renderExplicArvore(){
+  document.getElementById('explic-arvore').innerHTML = `
+    <div class="explic-tree">
+      <div class="explic-node">
+        <b>Gastroplastia</b> — tempo-base 2h<br>
+        <span style="font-size:12.5px; color:var(--ink-soft);">Cirurgião · Sala · Equipamento · Kit cirúrgico · Rateio fixo</span>
+      </div>
+      <div class="explic-connector concorrente" style="height:20px;"></div>
+      <div class="explic-node" style="border-color:var(--amber);">
+        <b>Anestesia</b> <span class="modo-pill concorrente">concorrente</span><br>
+        <span style="font-size:12.5px; color:var(--ink-soft);">Anestesista (2h) · Medicamentos — não soma tempo de sala</span>
+      </div>
+    </div>`;
+}
+function renderFormulas(){
+  document.getElementById('formula-custo').textContent =
+`tempo_base(item) = duração_própria
+                 + Σ duração(sub-itens SEQUENCIAIS)
+
+custo(item) = Σ insumos
+            + Σ mão-de-obra (própria + de todos os sub-itens)
+            + Σ descartáveis
+            + sala        × tempo_base
+            + equipamento  × tempo_base
+            + rateio       (tempo_base × custo_fixo_mensal / 220)
+            + Σ custo(sub-itens)   // recursão`;
+  document.getElementById('formula-preco').textContent =
+`Preço à vista   =  C / [ (1 − m) × (1 − t) ]
+Preço parcelado =  C / [ (1 − m) × (1 − t − f) ]
+
+C = custo · m = margem-alvo · t = alíquota · f = taxa de cartão`;
+}
+
+/* =========================================================================
+   NAVEGAÇÃO DE ABAS
+   ========================================================================= */
+document.getElementById('nav').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+});
+
+/* =========================================================================
+   INICIALIZAÇÃO
+   ========================================================================= */
+renderTudoProposta();
+renderPropostasList();
+renderCadastroPills();
+renderCadastroContent();
+renderExplicArvore();
+renderExplicResultado();
+renderFormulas();
+</script>
+</body>
+</html>
